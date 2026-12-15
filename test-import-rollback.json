@@ -1,0 +1,47 @@
+﻿{
+  "requests": [
+    {
+      "no": 1006,
+      "factory": "LW",
+      "item": "TEST ROLLBACK",
+      "rtype": "Procurement",
+      "category": "Computer",
+      "dept": "IT",
+      "requester": "Admin",
+      "pic": "IT Support",
+      "reqdate": "2026-12-15",
+      "desc": "Testing transaction rollback",
+      "qty": 1,
+      "cur": "IDR",
+      "est": 1000000,
+      "act": 0,
+      "bpm": "BPM-ROLLBACK",
+      "bpmst": "Pending",
+      "po": "",
+      "vendor": "",
+      "procst": "Pending",
+      "projst": "Not Started",
+      "expdel": null,
+      "actdel": null,
+      "accept": "",
+      "expcomp": null,
+      "actcomp": null,
+      "pending": "",
+      "remarks": "Harus dibatalkan"
+    }
+  ],
+  "payments": [
+    {
+      "paymentId": null,
+      "reqno": 999999,
+      "pdesc": "PAYMENT INVALID",
+      "invno": "INV-ROLLBACK",
+      "invdate": "2026-12-15",
+      "amount": 500000,
+      "expdate": "2026-12-20",
+      "progress": "Pending",
+      "actdate": null,
+      "remarks": "Harus dibatalkan"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+﻿{
+  "requests": [],
+  "payments": [
+    {
+      "paymentId": 101,
+      "reqno": 1005,
+      "pdesc": "TEST PAYMENT UPDATED",
+      "invno": "INV-TEST-1005-REV",
+      "invdate": "2026-12-15",
+      "amount": 750000,
+      "expdate": "2026-12-25",
+      "progress": "In Progress",
+      "actdate": null,
+      "remarks": "Testing update payment"
+    }
+  ]
+}

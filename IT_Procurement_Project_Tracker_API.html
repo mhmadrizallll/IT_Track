@@ -1671,6 +1671,13 @@
             "kind": "in",
             "type": "text",
             "name": ["Remarks", "Catatan", "備註"]
+          },
+          {
+            "key": "paymentId",
+            "col": "AI",
+            "kind": "in",
+            "type": "integer",
+            "name": ["Payment ID", "ID Pembayaran", "付款 ID"]
           }
         ],
         "status": {
@@ -6464,6 +6471,54 @@
               "<v>" + to + "</v>",
             );
           }
+          // Add hidden Oracle Payment ID column (AI) to the export template.
+          var payPath = meta.sheets["Payment Tracking"];
+          var payXml = get(payPath);
+          var payProto = meta.protos["Payment Tracking"];
+
+          // Add AI cell to every generated payment row.
+          if (!payProto[1].some(function (c) { return c[0] === "AI"; })) {
+            payProto[1].push([
+              "AI",
+              "89",
+              1,
+              '<c r="AI@@R@@" s="89" t="n"></c>'
+            ]);
+          }
+
+          // Add paymentId key to hidden schema row 4.
+          if (!/<c r="AI4"/.test(payXml)) {
+            var row4 = /<row\b(?=[^>]*\br="4")[^>]*>[\s\S]*?<\/row>/;
+            if (!row4.test(payXml)) {
+              throw new Error("Payment Tracking: row 4 tidak ditemukan.");
+            }
+            payXml = payXml.replace(row4, function (row) {
+              return row.replace(
+                "</row>",
+                '<c r="AI4" s="75" t="inlineStr"><is><t>paymentId</t></is></c></row>'
+              );
+            });
+          }
+
+          // Keep AI hidden, like the existing helper columns.
+          if (!/<col[^>]*min="35"[^>]*max="35"/.test(payXml)) {
+            if (!/<cols>[\s\S]*?<\/cols>/.test(payXml)) {
+              throw new Error("Payment Tracking: cols tidak ditemukan.");
+            }
+            payXml = payXml.replace(
+              "</cols>",
+              '<col hidden="1" width="11" customWidth="1" min="35" max="35"/></cols>'
+            );
+          }
+
+          // Expand the worksheet dimension from AH to AI.
+          payXml = payXml.replace(
+            /(<dimension ref="A1:)AH(\d+")/,
+            "$1AI$2"
+          );
+
+          text[payPath] = payXml;
+
           [
             ["Request Tracking", REQ_COLS, data.requests],
             ["Payment Tracking", PAY_COLS, data.payments],
@@ -11352,8 +11407,8 @@
               closeLayer();
 
               var message = isNew
-                ? "Request berhasil dibuat di Oracle. No: " + next.no
-                : "Request berhasil diperbarui di Oracle. No: " + next.no;
+                ? "Request berhasil dibuat "
+                : "Request berhasil diperbarui ";
 
               if (!masterListsSaved) {
                 message +=
@@ -11626,8 +11681,8 @@
               var masterListSaved = await learn("paydesc", next.pdesc);
 
               var message = isNew
-                ? "Pembayaran berhasil disimpan ke Oracle."
-                : "Pembayaran berhasil diperbarui di Oracle.";
+                ? "Pembayaran berhasil disimpan."
+                : "Pembayaran berhasil diperbarui.";
 
               if (!masterListSaved) {
                 message +=
@@ -11818,7 +11873,15 @@
           toast(t("io.preparing"));
           setTimeout(function () {
             try {
-              var bytes = Core.exportXlsx(S.data, template(), { lang: S.lang }),
+              var exportData = Object.assign({}, S.data, {
+                payments: S.data.payments.map(function (p) {
+                  return Object.assign({}, p, {
+                    paymentId:
+                      p._paymentId != null ? p._paymentId : p.paymentId
+                  });
+                })
+              });
+              var bytes = Core.exportXlsx(exportData, template(), { lang: S.lang }),
                 name = "IT_Tracker_" + Core.todayISO() + ".xlsx";
               var url = URL.createObjectURL(
                 new Blob([bytes], {

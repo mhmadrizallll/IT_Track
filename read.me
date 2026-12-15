@@ -1,0 +1,14 @@
+BE
+
+cd "$HOME\Documents\it-procurement-tracker"
+
+$env:DB_USERNAME="IT_TRACKER"
+$env:DB_PASSWORD="TrackerDb2026!Secure"
+
+mvn spring-boot:run
+
+FE
+
+cd "$HOME\Documents\it-procurement-tracker"
+
+py -m http.server 5501 --bind 127.0.0.1

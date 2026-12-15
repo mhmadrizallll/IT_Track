@@ -79,6 +79,10 @@
     return request("/requests", "POST", data);
   }
 
+  async function importBulk(data) {
+    return request("/import/bulk", "POST", data);
+  }
+
   async function updateRequest(requestNo, data) {
     return request(`/requests/${encodeURIComponent(requestNo)}`, "PUT", data);
   }
@@ -130,6 +134,7 @@
 
   window.ITTrackerApi = {
     loadAll,
+    importBulk,
 
     createRequest,
     updateRequest,

@@ -1,0 +1,17 @@
+﻿{
+  "requests": [],
+  "payments": [
+    {
+      "paymentId": null,
+      "reqno": 1005,
+      "pdesc": "TEST PAYMENT IMPORT",
+      "invno": "INV-TEST-1005",
+      "invdate": "2026-12-15",
+      "amount": 500000,
+      "expdate": "2026-12-20",
+      "progress": "Pending",
+      "actdate": null,
+      "remarks": "Testing insert payment"
+    }
+  ]
+}
