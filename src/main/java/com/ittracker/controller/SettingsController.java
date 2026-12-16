@@ -12,7 +12,8 @@ import java.util.List;
 @RequestMapping("/api/settings")
 @CrossOrigin(origins = {
     "http://localhost:5500",
-    "http://127.0.0.1:5501"
+    "http://127.0.0.1:5501",
+    "http://10.28.205.44:5501"
 })
 public class SettingsController {
 

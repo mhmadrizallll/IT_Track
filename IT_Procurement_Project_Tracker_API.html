@@ -11799,12 +11799,17 @@
         fileInput.addEventListener("change", function () {
           var file = fileInput.files && fileInput.files[0];
           if (!file) return;
+
           var reader = new FileReader();
+
           reader.onerror = function () {
             toast(t("io.err_read"), true);
+            fileInput.value = "";
           };
+
           reader.onload = function () {
             var res;
+
             try {
               res = Core.importXlsx(new Uint8Array(reader.result));
             } catch (e) {
@@ -11814,47 +11819,148 @@
                     ? "io.err_not_template"
                     : e.message === "not_xlsx"
                       ? "io.err_not_xlsx"
-                      : "io.err_read",
+                      : "io.err_read"
                 ),
-                true,
+                true
               );
               return;
             }
-            var d = repair(res.data),
-              w = res.warnings,
-              lines = [
-                t("io.found", {
-                  r: d.requests.length,
-                  p: d.payments.length,
-                  file: file.name,
-                }),
-              ];
-            if (w.noNumber) lines.push(t("io.skipped", { n: w.noNumber }));
-            if (w.badDates) lines.push(t("io.bad_dates", { n: w.badDates }));
-            if (w.badNumbers)
-              lines.push(t("io.bad_numbers", { n: w.badNumbers }));
-            var apply = function () {
-              S.data = d;
-              S.req.page = S.pay.page = 1;
-              commit(t("io.uploaded"));
-              S.meta.dirty = false;
-              persist();
-              go("dashboard");
-            };
-            if (S.data.requests.length || S.data.payments.length)
-              lines.push(
-                t("io.replace_warn", {
-                  r: S.data.requests.length,
-                  p: S.data.payments.length,
-                }),
-              );
-            if (lines.length > 1)
-              confirmBox(t("app.upload"), lines, t("io.replace"), apply);
-            else {
-              apply();
-              toast(lines[0]);
+
+            var d = repair(res.data);
+            var w = res.warnings || {};
+
+            function nullableNumber(value) {
+              if (value == null || String(value).trim() === "") return null;
+              var n = Number(value);
+              return Number.isFinite(n) ? n : null;
             }
+
+            function nullableDate(value) {
+              return value == null || String(value).trim() === ""
+                ? null
+                : value;
+            }
+
+            var payload = {
+              requests: d.requests.map(function (r) {
+                return {
+                  no: nullableNumber(r.no),
+                  factory: r.factory,
+                  item: r.item,
+                  rtype: r.rtype,
+                  category: r.category,
+                  dept: r.dept,
+                  requester: r.requester,
+                  pic: r.pic,
+                  reqdate: nullableDate(r.reqdate),
+                  desc: r.desc,
+                  qty: nullableNumber(r.qty),
+                  cur: r.cur,
+                  est: nullableNumber(r.est),
+                  act: nullableNumber(r.act),
+                  bpm: r.bpm,
+                  bpmst: r.bpmst,
+                  po: r.po,
+                  vendor: r.vendor,
+                  procst: r.procst,
+                  projst: r.projst,
+                  expdel: nullableDate(r.expdel),
+                  actdel: nullableDate(r.actdel),
+                  accept: r.accept,
+                  expcomp: nullableDate(r.expcomp),
+                  actcomp: nullableDate(r.actcomp),
+                  pending: r.pending,
+                  remarks: r.remarks
+                };
+              }),
+
+              payments: d.payments.map(function (p) {
+                var id = p.paymentId != null && p.paymentId !== ""
+                  ? p.paymentId
+                  : p._paymentId;
+
+                return {
+                  paymentId: nullableNumber(id),
+                  reqno: nullableNumber(p.reqno),
+                  pdesc: p.pdesc,
+                  invno: p.invno,
+                  invdate: nullableDate(p.invdate),
+                  amount: nullableNumber(p.amount) || 0,
+                  expdate: nullableDate(p.expdate),
+                  progress: p.progress,
+                  actdate: nullableDate(p.actdate),
+                  remarks: p.remarks
+                };
+              })
+            };
+
+            var lines = [
+              "File: " + file.name,
+              "Request: " + payload.requests.length + " baris",
+              "Payment: " + payload.payments.length + " baris",
+              "",
+              "Data dengan Request No atau Payment ID yang sudah ada akan diperbarui.",
+              "Data baru akan ditambahkan ke Oracle.",
+              "Data Oracle yang tidak ada di file Excel tidak akan dihapus.",
+              "",
+              "Lanjutkan impor ke Oracle?"
+            ];
+
+            if (w.noNumber) {
+              lines.push("Baris tanpa nomor Request dilewati: " + w.noNumber);
+            }
+            if (w.badDates) {
+              lines.push("Tanggal tidak valid: " + w.badDates);
+            }
+            if (w.badNumbers) {
+              lines.push("Angka tidak valid: " + w.badNumbers);
+            }
+
+            var apply = function () {
+              (async function () {
+                try {
+                  if (
+                    !window.ITTrackerApi ||
+                    typeof window.ITTrackerApi.importBulk !== "function"
+                  ) {
+                    throw new Error("API importBulk belum tersedia.");
+                  }
+
+                  toast("Mengirim data Excel ke Oracle...");
+
+                  await window.ITTrackerApi.importBulk(payload);
+
+                  var fresh = await window.ITTrackerApi.loadAll();
+
+                  S.data = repair(fresh);
+                  S.req.page = S.pay.page = 1;
+                  S.meta.dirty = false;
+                  commit("Import Excel berhasil ke Oracle.");
+                  persist();
+                  go("dashboard");
+
+                  toast("Import Excel berhasil. Data sudah dimuat ulang dari Oracle.");
+                } catch (error) {
+                  console.error("Import Excel ke Oracle gagal:", error);
+                  toast(
+                    "Import gagal: " +
+                      (error && error.message
+                        ? error.message
+                        : "Terjadi kesalahan saat mengimpor data."),
+                    true
+                  );
+                }
+              })();
+            };
+
+            confirmBox(
+              "Konfirmasi Import ke Oracle",
+              lines,
+              "Import ke Oracle",
+              apply
+            );
           };
+
           reader.readAsArrayBuffer(file);
           fileInput.value = "";
         });

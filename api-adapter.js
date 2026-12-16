@@ -1,7 +1,7 @@
-(function () {
+﻿(function () {
   "use strict";
 
-  const API_BASE = "http://localhost:8080/api";
+  const API_BASE = "http://10.28.205.44:8080/api";
 
   async function request(path, method = "GET", data = null) {
     const options = {
@@ -152,3 +152,5 @@
     updatePreferences,
   };
 })();
+
+
